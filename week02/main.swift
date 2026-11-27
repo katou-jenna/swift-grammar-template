@@ -1,6 +1,6 @@
-// week01: 型と制御構文の再確認、配列・辞書・範囲
-// このプログラムは、1CM1 の成績を並べ替えたり、合格した人を数えたり、
-// 名前から点数を引いたりします。
+// week02: Optional
+// このプログラムは、week01 で作った名簿（名前から点数を引く辞書）を使って、
+// 名簿に載っている人と載っていない人を、落ちないように扱います。
 //
 // 使い方
 //   1. Xcode で、9/28 に作ったプロジェクト SwiftGrammar の main.swift を開く
@@ -25,80 +25,7 @@ check("Swift 6 の言語モード", isSwift6)
 
 // MARK: - 読む
 
-// --- 1. let と var、型注釈と型推論 ---
-
-let className = "1CM1"
-var updateCount = 1
-updateCount += 1
-print("\(className) の成績表は \(updateCount) 回目の更新です")
-
-let passingScore: Int = 60
-let targetAverage = 75.5
-print(type(of: passingScore), type(of: targetAverage))
-
-// print(passingScore + targetAverage)   // この行のコメントを外すと何が起きますか
-print("目標平均との差: \(targetAverage - Double(passingScore))")
-
-// --- 2. 配列 ---
-
-let names = ["電子太郎", "電子花子", "山田一郎", "佐藤みなみ", "グエン・アン"]
-let scores = [82, 55, 91, 60, 72]   // names と同じ並びです
-
-print("在籍 \(names.count) 名、点数 \(scores.count) 個")
-print("先頭の人: \(names[0]) \(scores[0]) 点")
-
-let ranking = scores.sorted(by: >)
-print("sorted(by:) が返した配列: \(ranking)")
-print("もとの scores: \(scores)")
-
-var work = scores
-work[1] = 65        // 電子花子の再テストの点数に書き換えます
-work.sort()
-print("sort() の後の work: \(work)")
-print("もとの scores: \(scores)")
-
-// --- 3. 範囲と繰り返し ---
-
-for i in 0..<names.count {
-    print("\(i + 1)番 \(names[i]) \(scores[i]) 点")
-}
-
-for score in scores where score >= passingScore {
-    print("合格点: \(score)")
-}
-
-var counted = 0
-for score in scores {
-    if score == 60 { continue }
-    if score > 90 { break }
-    counted += 1
-}
-print("counted = \(counted)")   // 実行する前に、いくつになるか予想してください
-
-// --- 4. if と switch ---
-
-let target = scores[1]
-
-if target >= 80 {
-    print("\(names[1]): よくできました")
-} else if target >= passingScore {
-    print("\(names[1]): 合格です")
-} else {
-    print("\(names[1]): 再テストです")
-}
-
-switch target {
-case 90...100:
-    print("評価 A")
-case 80..<90:
-    print("評価 B")
-case passingScore..<80:
-    print("評価 C")
-default:
-    print("評価 D")
-}
-
-// --- 5. 辞書 ---
+// --- 1. 辞書の添字は Optional を返す ---
 
 let scoreOf: [String: Int] = [
     "電子太郎": 82,
@@ -108,149 +35,131 @@ let scoreOf: [String: Int] = [
     "グエン・アン": 72,
 ]
 
-print("辞書の件数: \(scoreOf.count)")
-for (name, score) in scoreOf {
-    print("\(name) \(score) 点")
-}
-// 上の for-in を3回実行して、並ぶ順番を見比べてください
+let taroScore = scoreOf["電子太郎"]
+let suzukiScore = scoreOf["鈴木"]
+print(type(of: taroScore))    // Int ではありません
+print(type(of: suzukiScore))
 
-// 次の行はコメントのままにしてあります。単元2（Optional）で外します
-// print(scoreOf["電子太郎"])
+// Optional のまま表示すると、中身ではなく包みごと出ます
+print(String(describing: taroScore))
+print(String(describing: suzukiScore))
+
+// --- 2. Optional 型の変数を自分で作る ---
+
+var retakeScore: Int? = nil     // 再テストはまだ受けていません
+print("再テストは未実施か: \(retakeScore == nil)")
+retakeScore = 65
+print("再テストは未実施か: \(retakeScore == nil)")
+
+// --- 3. if let で取り出す ---
+
+if let score = scoreOf["電子太郎"] {
+    print("電子太郎は \(score) 点です")
+} else {
+    print("電子太郎は名簿にありません")
+}
+
+if let score = scoreOf["鈴木"] {
+    print("鈴木は \(score) 点です")
+} else {
+    print("鈴木は名簿にありません")
+}
+
+// 同じ名前で取り出すときは、右辺を省略できます（Swift 5.7 以降）
+if let retakeScore {
+    print("再テストは \(retakeScore) 点でした")
+}
+
+// カンマでつなぐと、両方あるときだけ中に入ります
+if let a = scoreOf["電子太郎"], let b = scoreOf["山田一郎"] {
+    print("2人の合計は \(a + b) 点です")
+}
+
+// 取り出した値をそのまま条件に使えます
+if let score = scoreOf["佐藤みなみ"], score >= 60 {
+    print("佐藤みなみは合格です（\(score) 点）")
+}
+
+// --- 4. ?? で既定値を決める ---
+
+let absentScore = scoreOf["鈴木"] ?? 0
+print("鈴木は名簿に無いので \(absentScore) 点として扱います")
+
+let nickname: String? = "たろう"
+let nicknameLength = nickname?.count ?? 0
+print("ニックネームの長さ: \(nicknameLength)")
+
+// --- 5. guard let で早めに帰る ---
+
+// guard は関数の中でしか使えません。関数の書き方は単元3で扱います
+func describe(name: String, in table: [String: Int]) -> String {
+    guard let score = table[name] else {
+        return "\(name)は名簿にありません"
+    }
+    return "\(name)は \(score) 点です"
+}
+
+print(describe(name: "山田一郎", in: scoreOf))
+print(describe(name: "鈴木", in: scoreOf))
+
+// --- 6. ! は使わない ---
+
+// let dangerous = scoreOf["鈴木"]!
+// 上の行のコメントを外して実行すると、次のメッセージを出して止まります
+// Fatal error: Unexpectedly found nil while unwrapping an Optional value
 
 // MARK: - 演習
 
-// 演習1: 60点以上だった人の名前を、names の並び順のまま passers に集めてください
-//        0..<names.count で回して、if で選びます
+// 演習1: ?? を使って、山田一郎と鈴木の点数を取り出してください
+//        名簿に無い人は 0 点として扱います
 
-var passers: [String] = []
+var yamadaScore = scoreOf["山田一郎"] ?? 0
+var suzukiPoint = scoreOf["鈴木"] ?? 0
 // ここに書く
-for i in 0..<names.count {
-    if scores[i]>=60{
-        passers.append(names[i])
-    }
-}
-check("演習1 合格者は4名", passers.count == 4)
-check("演習1 並び順は names のまま", passers == ["電子太郎", "山田一郎", "佐藤みなみ", "グエン・アン"])
 
-// 演習2: scoreOf を for-in で回して、80点以上の人数を highScorers に入れてください
+check("演習1 山田一郎は91点", yamadaScore == 91)
+check("演習1 鈴木は名簿に無いので0点", suzukiPoint == 0)
 
-var highScorers = 0
+// 演習2: wanted を順に見て、名簿にある名前だけを found に集め、
+//        その人たちの点数の合計を foundTotal に入れてください。if let を使います
+
+let wanted = ["電子太郎", "鈴木", "グエン・アン", "田中"]
+var found: [String] = []
+var foundTotal = 0
 // ここに書く
-for(name,score) in scoreOf{
-    if score>=80{
-        highScorers += 1
+
+for visitor in wanted {
+    if let score = scoreOf[visitor] {
+        found.append(visitor)
+        foundTotal += score
     }
 }
-check("演習2 80点以上は2名", highScorers == 2)
 
-// 演習3: scores の合計を total に、平均を average に入れてください
-//        average は Double です。Int のまま割ると小数点以下が消えます
+check("演習2 見つかったのは2名", found.count == 2)
+check("演習2 並び順は wanted のまま", found == ["電子太郎", "グエン・アン"])
+check("演習2 2人の合計は154点", foundTotal == 154)
 
-var total = 0
-var average = 0.0
-// ここに書く
-for score in scores {
-    total += score
-}
-average = Double(total)/Double(scores.count)
-check("演習3 合計は360", total == 360)
-check("演習3 平均は72.0", average == 72.0)
+// 演習3: guard let を使って judge を完成させてください
+//        名簿に無ければ "名簿にありません"、60点以上なら "合格"、そうでなければ "再テスト" を返します
 
-var failers: [String] = []
-for i in 0..<names.count{
-    if scores[i]<60{
-        failers.append(names[i])
-    }
-}
-print(failers)
-
-//STEP2:
-let taro = scoreOf["電子大郎"]
-print(type(of:taro))
-
-//STEP3:
-let suzuki = scoreOf["鈴木"]
-print(suzuki == nil)
- //STEP4:
-//print(taro + 10)//エラー
-
-//STEP5:
-let name = "鈴木"
-if let score = scoreOf[name]{
-    print("\(name)は\(score)点です")
-} else {
-    print("\(name)は名簿にありません")
+func judge(name: String, in table: [String: Int]) -> String {
+    // ここに書く
+    return "（まだ書いていません）"
 }
 
-//鈴木は名簿にありません
-
-//番外編：無理やり値がないoptional型にアクセスすると
-//let work = scoreOf["鈴木"]!//実行時エラー（危険）
-
-//STEP6
-let name2 = "電子太郎"
-if let score = scoreOf[name2]{
-    print("\(name2)は\(score)点です")
-} else {
-    print("\(name2)は名簿にありません")
-}
-
-//予想1:
-if let score = scoreOf["山田一郎"]{
-    print(score + 5)
-}else {
-    print("いません")
-}
-
-//予想２
-if let score = scoreOf["田中"]{
-    print(score + 5)
-}else{
-    print("いません")
-}
-//予想３
-let hanako = scoreOf["電子花子"]
-print(hanako == nil)
-
-//練習1:
-if let score = scoreOf["山田一郎"]{
-    print("山田一郎は\(score)点です")
-}else{
-    print("山田一郎は名簿にありません")
-}
-//練習2:
-let who = "田中"
-if let score = scoreOf[who]{
-    print("\(who)は\(score)点です")
-}else{
-    print("\(who)は名簿にありません")
-}
-//練習３:
-let student = "電子花子"
-if let score = scoreOf[student]{
-    if score >= 60 {
-        print("合格です")
-    }else{
-        print("再テストです")
-    }
-}else{
-        print("名簿にありません")
-    }
+check("演習3 山田一郎は合格", judge(name: "山田一郎", in: scoreOf) == "合格")
+check("演習3 電子花子は再テスト", judge(name: "電子花子", in: scoreOf) == "再テスト")
+check("演習3 佐藤みなみは合格", judge(name: "佐藤みなみ", in: scoreOf) == "合格")
+check("演習3 鈴木は名簿にありません", judge(name: "鈴木", in: scoreOf) == "名簿にありません")
 
 // MARK: - 概念 / Java / Swift
 //
-//  概念              Java                                Swift
-//  定数              final int n = 5;                    let n = 5
-//  変数              int n = 5;                          var n = 5
-//  型推論            var n = 5;（Java 10 以降）           let n = 5
-//  型注釈            int n = 5;                          let n: Int = 5
-//  配列              int[] a = {1, 2};                   let a = [1, 2]
-//                    List<Integer> a = List.of(1, 2);
-//  要素数            a.length ／ a.size()                a.count
-//  連想配列          Map<String, Integer> m              let m: [String: Int]
-//  添字の繰り返し     for (int i = 0; i < n; i++)         for i in 0..<n
-//  拡張for           for (int x : a)                     for x in a
-//  条件付きの繰り返し  for の中に if                        for x in a where 条件
-//  多分岐            switch (x) { case 1: ... break; }   switch x { case 1: ... }
-//                    break を書かないと次に落ちる           break は不要。網羅していないとエラー
-//  暗黙の型変換       int から double は自動               自動変換なし。Double(n) と書く
+//  概念                Java                              Swift
+//  値が無いこと         null（どの参照型にも入る）           nil（Optional にした型にだけ入る）
+//  値が無いかもしれない型  String（見た目で分からない）        String?（型に ? が付く）
+//  値があるか調べる      if (s != null) { ... }            if let s = s { ... }
+//  早めに帰る           if (s == null) return ...;         guard let s = s else { return ... }
+//  既定値              s != null ? s : ""                s ?? ""
+//  連鎖して呼ぶ         if (s != null) s.length();        s?.count
+//  標準ライブラリの型    Optional<String>（Java 8 以降）     T? は言語そのものの機能
+//  取り違えたとき        NullPointerException（実行時）      コンパイル時にエラー。! を書いたときだけ実行時に落ちる
